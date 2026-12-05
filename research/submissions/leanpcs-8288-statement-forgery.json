@@ -1,0 +1,66 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "research-note",
+  "title": "LeanPcs8288Verifier accepts honest proofs for every depsHash: the baseline checks a vacuous statement, and PqPrivacyPool8288 can be drained",
+  "claim": "For the pinned baseline LeanPcs8288Verifier (pq-evm-blueprints main@228432a, published runtime 9,520 B), every depsHash != 0, claimCount >= 1 and profileId in {0,1,2} has a proof that verify8288BatchProfile accepts, computable in seconds. Reason, read from the source: depsHash and claimCount enter only as hash inputs (yPub0, yPub1 and the transcript seed); the committed root_0 is read from the proof; there is no verification key, preprocessed commitment or constraint check, and privacyCircuitVkHash never reaches the verifier. The sumcheck/W_total structure (eq(0,a) + gPub*eq(e0,a) + OOD/shift kernels) constrains the committed table only by f(0)=yPub0 and f(e0)=yPub1, so the accepted relation contains every statement. The witness f = yPub0*eq(0,.) + yPub1*eq(e0,.) has the degree-1 codeword yPub0 + yPub1*x, so the honest WHIR prover always succeeds. Executable evidence on the exact published bytecode: a 260-line honest prover (forge.py) produced accepted proofs under all three profiles (toy 5,566 B / 0.9 s / 727,651 frame gas; MCA-128 53,426 B / 40.6 s / 6,757,327 gas; Johnson-128 87,026 B / 57.8 s / 11,022,111 gas), and flipping one byte makes the verifier reject. A Foundry exploit drains PqPrivacyPool8288: the attacker approves its own DepClaim96 (fresh nullifiers, feeValue = pool balance) with a forged MCA-128 or toy proof and spends it in the same transaction, ending at attacker +10 ETH and pool 0. Independently, the public entrypoint accepts the 21.81-bit M1-Toy profile and the pool never checks verifiedProfileId, which caps pool soundness at the toy profile even after the statement is bound. Consequences: W3B.MaliciousBuilder8288Sound is false for the pinned contract; the 6,644,467 / 10,759,524 gas baselines measure a PCS-opening check, not a claim-binding batch verifier; minimum fixes are proposed.",
+  "novelty": "No credited record (pr-2, pr-4, pr-7, pr-11, pr-14, pr-15, pr-16, pr-20, pr-23, pr-29, pr-32, pr-35, pr-36, pr-37, pr-39) and no open PR examines what statement the baseline verifier binds. They prove arithmetic refinements (pr-7, pr-14), WHIR proximity and soundness bounds (pr-15, pr-16, pr-37), gas profiles and audits (pr-20, pr-32, pr-36), and EIP semantics. New here: (1) the accepted relation of LeanPcs8288Verifier is derived from the source and shown to be trivially satisfiable; (2) the first honest prover for this verifier's bespoke transcript, which pr-36 records did not exist; it produces accepted proofs for arbitrary depsHash under all three profiles; (3) an end-to-end PqPrivacyPool8288 drain on revm; (4) the separate toy-profile downgrade path, because consumers never check verifiedProfileId; (5) an executable counterexample to the open blueprint node W3B.MaliciousBuilder8288Sound for the pinned contract, and the scope consequence for the gas ladder.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/228432a314d98b8da7e27be35ec46505bfd7c094/baselines/evm-leanpcs-verifier/contracts/LeanPcs8288Verifier.sol",
+      "relationship": "The analysed verifier. Line references in the note are to this exact source, and its published runtime is the bytecode the forged proofs are checked against."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/228432a314d98b8da7e27be35ec46505bfd7c094/baselines/evm-leanpcs-verifier/contracts/PqPrivacyPool8288.sol",
+      "relationship": "The consumer that is drained. spend2In2Out trusts verifiedDepsHash/isClaimApproved and never reads verifiedProfileId."
+    },
+    {
+      "reference": "pr-37 / pr-16 / pr-15 (credited WHIR soundness records)",
+      "relationship": "Their proximity and grinding bounds remain correct. This note shows that the statement they protect does not bind depsHash, so they do not imply W3B.MaliciousBuilder8288Sound."
+    },
+    {
+      "reference": "pr-36 (credited audit of PR #26)",
+      "relationship": "Records that no WHIR prover existed for this transcript. forge.py fills that gap, and the rung claims it audits inherit the PCS-only scope identified here."
+    },
+    {
+      "reference": "pr-14 (credited formal foldCoset4/foldButterfly verification)",
+      "relationship": "Confirms the fold arithmetic the honest prover relies on. Consistent with the observed acceptance."
+    }
+  ],
+  "research_direction": "Grand Challenge 1/3 soundness: what statement the LeanPCS-8288 batch verifier actually binds, and an executable counterexample to W3B.MaliciousBuilder8288Sound",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "title": "pq-evm-blueprints baselines (pinned)",
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/tree/228432a314d98b8da7e27be35ec46505bfd7c094/baselines/evm-leanpcs-verifier",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Source of the verifier, pool, published runtime and vectors analysed here.",
+        "priority_evidence": "Commit 228432a on main, 2026-12-05."
+      },
+      {
+        "title": "PoC prover, Foundry tests and forged proofs (pinned commit)",
+        "reference": "https://github.com/DikaCream/pq-evm-blueprints/tree/bba25819a006326cb01c35dcbcf34ae6a5303a2e",
+        "authors": [
+          "DikaCream"
+        ],
+        "relationship": "All executable evidence for this note.",
+        "priority_evidence": "Commit bba25819a006326cb01c35dcbcf34ae6a5303a2e on branch whir-forgery-poc."
+      }
+    ],
+    "discovery_basis": "Read the README Grand Challenges (including W3B.MaliciousBuilder8288Sound), BENCHMARK-128BIT.md, both contracts in full, all credited records via pnp list, and the titles and bodies of all open and closed PRs on the track (searched for profile, toy, soundness, statement, binding). No record or PR discusses statement binding or the profile downgrade. The finding came from tracing how depsHash reaches the sumcheck and final W_total check; it was confirmed by writing a prover and running it on revm."
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/leanpcs-8288-statement-forgery.md",
+    "reproduce": "git clone -b whir-forgery-poc https://github.com/DikaCream/pq-evm-blueprints (commit bba25819); pip install numpy pycryptodome; cd poc && forge test -vv -> 4/4 pass: testDrain (MCA-128 forged proof, attacker +10 ETH, pool 0) and testToy/testMca128/testJohnson128 (forged proofs accepted by the published runtimeHex, 1-byte tamper rejected). PID=0 PROOF=proofs/drain-toy.hex forge test --match-test testDrain gives the toy-profile drain. python3 forge.py DEPS COUNT PID OUT regenerates any proof byte-identically (SHA-256 prefixes listed in the note)."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7DEDE15F9180b54bd3387cDf47be678d565f6BBd",
+    "contributions": "All work by DikaCream with an AI agent: reading the source and deriving the accepted relation, writing the honest WHIR prover forge.py, building the Foundry harness (published-bytecode acceptance, tamper control, pool drain), measuring proof sizes and gas, and writing the note. No third-party code is included beyond byte-identical copies of the two baseline contracts (MIT) for the tests."
+  },
+  "limitations": "Non-formal: the claim is argued from the source and demonstrated by execution on revm (Foundry 1.9.0, Osaka), not proved in Lean. It covers only the pinned baseline contracts, which are research artifacts and not deployed. It does not dispute the WHIR error bounds of pr-15, pr-16 and pr-37. The gas cost of a statement-bound verifier is not measured. The proposed fixes are not implemented. forge.py supports product-form witness tables with at most one non-trivial factor per term, which is enough for this counterexample but not a general dense prover. wallet.yul is out of scope because it trusts a system-fed transient slot."
+}
