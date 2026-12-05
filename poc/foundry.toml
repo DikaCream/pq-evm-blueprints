@@ -1,0 +1,12 @@
+[profile.default]
+src = "src"
+test = "test"
+out = "out-forge"
+libs = []
+solc_version = "0.8.37"
+via_ir = true
+optimizer = true
+optimizer_runs = 3000
+evm_version = "osaka"
+fs_permissions = [{ access = "read", path = "./" }]
+gas_limit = 100000000
