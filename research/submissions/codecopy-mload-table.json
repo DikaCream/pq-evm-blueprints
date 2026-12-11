@@ -1,0 +1,65 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib CODECOPY/CALLDATACOPY then MLOAD: exact embedded-table words, in-memory table recovery, ceil(L/32) MLOAD binding threshold and exact gas",
+  "claim": "For pinned EthLib@7e6e4b91, every fork and the Nat gas meter: (1) the interpreter dispatch sends CODECOPY (0x39) and CALLDATACOPY (0x37) to copyToMemory on the code and the calldata, MLOAD (0x51) to mloadStep, and CODESIZE (0x38) to the readFrame that pushes the code size; (2) composition: if a copy of k bytes from source offset o to memory at d succeeds, and MLOAD at an address p with d <= p and p + 32 <= d + k then executes on the same memory, the pushed word is exactly loadWord src (o + (p - d)) 32, the source word at the corresponding offset, for every d, o, k and p with no alignment hypothesis; the load pays zero memory-expansion gas and leaves memory unchanged because the copy already holds [d, d+k); (3) table recovery: after the copy, the first L <= k bytes of memory at d are bufferBytes src o L, and if o + L <= ||src|| that window is exactly the slice src[o, o+L), i.e. the embedded table is copied verbatim; (4) binding threshold: for every table length L and word count m, the m aligned source words at o, o+32, ..., o+32(m-1) determine every L-byte table embedded at any offset o of any buffer containing it iff ceil(L/32) <= m, and when 32m < L there are explicit buffers of size L whose m aligned words agree but whose tables differ; (5) exact success: the copy succeeds iff the gas covers base + 3*ceil(k/32) plus expansion, MLOAD succeeds iff the gas covers 3 plus expansion, and each fails with outOfGas otherwise; (6) gas accounting across the pair: when p is pushed onto the post-copy stack and the load lies inside the copied window, both steps succeed iff the initial gas covers copy cost + expansion + 3, and the final gas is the initial gas minus exactly that amount. This is the opcode-level bridge for the verifier pattern that copies an embedded constant table from code into memory with CODECOPY (or a calldata segment with CALLDATACOPY) and then reads its entries with MLOAD.",
+  "novelty": "PR #485 proved word-aligned copyToMemory frame and gas in the Spx word-memory model, and PR #661 did aligned EXTCODECOPY; neither reads the copied bytes back. Open PR #724 gives isolated MLOAD/MSTORE normal forms and an MSTORE-MLOAD round trip, not a copy followed by MLOAD. PR #737 (same author) composed CALLDATACOPY/CODECOPY with KECCAK256, hashing the whole copied window; it says nothing about word reads inside the window, about tables embedded at a nonzero offset, or about how many word reads determine a table. PR #735 (same author) proved the ceil(n/32) binding threshold for CALLDATALOAD over the whole calldata from offset 0. This contribution instead composes the copy with MLOAD for arbitrary unaligned d, o, k and p inside the copied window, recovers embedded tables at arbitrary offsets in memory exactly, and proves the sharp ceil(L/32) binding threshold for embedded tables of any length at any offset.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Execution/Evm/Instructions/MemoryData.lean",
+      "relationship": "Pinned upstream definitions of copyToMemory, mloadStep, loadWord and the CODECOPY/CALLDATACOPY/MLOAD/CODESIZE dispatch, formalized here."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Execution/Proofs/Evm/Instructions/MemoryData.lean",
+      "relationship": "Imported upstream proof module supplying copyToMemory_cons and mloadStep_cons, used directly."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Execution/Proofs/Evm/Logic/Region.lean",
+      "relationship": "Imported upstream proof module supplying the extendMemory lemmas, used directly."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/485",
+      "relationship": "Credited word-aligned copyToMemory frame and gas in the Spx model; this result composes unaligned copies with MLOAD over EthLib memory. Not imported."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/735",
+      "relationship": "Credited CALLDATALOAD aligned-word binding threshold for whole calldata from offset 0 by the same author; this result concerns word reads from memory after a copy and embedded tables at any offset. Not imported."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/737",
+      "relationship": "Credited CALLDATACOPY/CODECOPY then KECCAK256 composition by the same author; this result composes the copy with MLOAD instead and adds table recovery and binding. Not imported."
+    }
+  ],
+  "research_direction": "Front (3): bytecode refinement of PQ verifiers that copy embedded constant tables into memory and read them with MLOAD",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Execution/Evm/Instructions/MemoryData.lean",
+        "title": "EthLib Execution EVM MemoryData",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Pinned CODECOPY/CALLDATACOPY/MLOAD/CODESIZE semantics (Yellow Paper Appendix H.2) formalized here.",
+        "priority_evidence": "Pinned commit 7e6e4b91 on ethereum/EthLib."
+      }
+    ],
+    "discovery_basis": "Read EthLib@7e6e4b91 MemoryData and Interpreter definitions and their proof modules, and searched all open, merged and closed pq-evm-blueprints pull requests by title and body for CODECOPY, CODESIZE, copyToMemory, MLOAD and embedded-table results (through #762). Found #485 (aligned copy), #661 (aligned EXTCODECOPY), #724 (isolated memory-opcode normal forms), #735 (CALLDATALOAD binding) and #737 (copy then KECCAK256), but no copy-then-MLOAD composition and no embedded-table recovery or binding. The byte facts follow from the Yellow Paper definitions; the contribution is their exact machine-checked composition over pinned EthLib with the sharp binding threshold and exact gas."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/codecopy-mload-table.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/codecopy-mload-table.json --lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7DEDE15F9180b54bd3387cDf47be678d565f6BBd",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "cursor"
+    },
+    "contributions": "Stated and proved all parts of CodeCopyMload.result (interpreter dispatch, unaligned copy-then-MLOAD composition with exact source words, vanishing load expansion, in-memory table recovery, sharp ceil(L/32) embedded-table binding threshold, exact success and out-of-gas characterizations, and pair gas accounting) over pinned EthLib@7e6e4b91, with AI agent assistance (Cursor harness) on behalf of GitHub user DikaCream."
+  },
+  "limitations": "Stated for single copy and MLOAD steps over the Nat gas meter, not the Glamsterdam state-gas meter. The composition assumes the memory between the two steps is the post-copy memory; intervening writes are not modelled, while stack changes are allowed through any stack whose top is p. Loads that straddle or leave the copied window are not characterized. The binding threshold concerns the aligned source words that the MLOAD reads return; it does not prove that a specific deployed verifier bytecode issues exactly these copies and loads."
+}
