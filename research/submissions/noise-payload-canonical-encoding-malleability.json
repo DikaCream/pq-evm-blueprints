@@ -1,0 +1,36 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Exact canonical-encoding characterization, re-encoding non-totality, and five wire-malleability laws for libp2p Noise payloads (formal)",
+  "claim": "Closes the documented gap in SOUNDNESS.md line 1591 for EthLib.Networking.Noise.decodePayload and EthLib.Networking.Noise.encodePayload at EthLib@102cfcdc by proving ten exact laws in Contribution.result: (1) exact canonical-encoding / decode-encode fixed-point characterization: decodePayload bytes = .ok p ∧ encodePayload p = .ok bytes iff bytes.size ≤ 65535 and there exists a protobuf record list rs such that Protobuf.records bytes.data.toList = .ok rs, bytes = Protobuf.serialize rs, and rs equals [⟨1, .len p.publicKey⟩, ⟨2, .len p.signature⟩] followed by [⟨4, .len e⟩] iff p.extensions = some e; (2) injectivity of encodePayload; (3) exact fixed-point equivalence between the image of encodePayload and fixed points of encodePayload ∘ decodePayload; (4) exact re-encodability criterion (∃ bytes, encodePayload p = .ok bytes iff canonical serialized size ≤ 65535); (5) concrete non-totality witness proving decodePayload accepts a 65535-byte payload whose re-encoding via encodePayload fails with .error (.messageTooLong 65539) because omitted empty fields 1 and 2 expand by 4 bytes; and (6)-(10) all five distinct wire/record malleability classes for decodePayload: overlong-varint tag [0x8a, 0x00] preserving the exact protobuf record stream records b2 = records b1, universal unknown-field injection [0x18, 0x00] for every accepted payload with 2 bytes headroom, duplicate last-wins field-1 shadowing, same-length zero-headroom field-1/2 wire-order swap (b2.size = b1.size), and split field-4 extension chunking, each producing a distinct non-canonical wire encoding b2 ≠ b1 rejected as non-canonical by encodePayload for every payload.",
+  "novelty": "Upstream EthLib@102cfcdc (EthLib/Networking/Proofs/Noise/Identity.lean, documented at SOUNDNESS.md lines 1583-1592) proves only decodePayload_eq_ok_iff, encodePayload_eq_ok_iff, and one-way decodePayload_encodePayload, explicitly noting at SOUNDNESS.md line 1591 that 'The decoder is not strict, so many byte strings decode to one payload, and no theorem says that an accepted string is an encoding.' No upstream theorem characterizes when an accepted byte string is a canonical encodePayload output at the protobuf record + wire level, proves encodePayload injectivity or exact re-encodability, exhibits the 65535->65539 re-encoding non-totality failure on decoded payloads, or formally proves the five classes of wire/record malleability (including overlong-varint malleability that preserves the exact decoded protobuf record list and same-length zero-headroom field-order permutation).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/SOUNDNESS.md#L1583-L1592",
+      "relationship": "Explicitly documents the gap closed by this contribution: 'The decoder is not strict, so many byte strings decode to one payload, and no theorem says that an accepted string is an encoding.'"
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Networking/Proofs/Noise/Identity.lean#L250-L391",
+      "relationship": "Upstream proofs establish decodePayload_eq_ok_iff, encodePayload_eq_ok_iff, and decodePayload_encodePayload only; this contribution proves the exact canonicality iff, injectivity, re-encodability iff, non-totality witness, and five malleability laws."
+    }
+  ],
+  "research_direction": "SOUNDNESS.md gap closure: libp2p Noise payload canonical encoding, re-encoding non-totality, and wire malleability",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Identified from SOUNDNESS.md line 1591 and EthLib/Networking/Noise/Identity.lean at pinned ethereum/EthLib@102cfcdca98a8fd0979a0ca5d354147007f1ec96, and verified free of merged or active duplicates on MuncleUscles/pq-evm-blueprints."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/noise-payload-canonical-encoding-malleability.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/noise-payload-canonical-encoding-malleability.json --lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7DEDE15F9180b54bd3387cDf47be678d565f6BBd",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Complete sorry-free Lean 4.36.0 canonical-encoding characterization, re-encoding non-totality witness, and five wire/record malleability theorems for EthLib.Networking.Noise.decodePayload and encodePayload, verified with all 5 native Lean kernel checkers."
+  },
+  "limitations": "Characterizes decodePayload and encodePayload in EthLib.Networking.Noise.Identity at the protobuf record and wire levels; does not inspect the opaque extension submessage format or re-prove downstream secp256k1 signature verification in authenticatePayload (which depends on Secp256k1.Montgomery)."
+}
