@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib ERE block-0 proof record is ignored: arbitrary bytes accepted at block 0, rejected elsewhere (formal)",
+  "claim": "For EthLib Execution.History.Ere (EthLib@102cfcdc), block 0 never reads its proof record. For every header, body, receipts and total-difficulty record and every proof record p, readEreBlock 0 0 on the input with some p equals the result on none mapped to the same block with proof some (.genesis p.data); replacing p by any other proof record keeps acceptance and every other field and changes only the stored genesis bytes. For every other block (start + i != 0), readEreBlock factors through readProof i on the proof record, and every accepted non-zero block of a decoded file with a PROOF component carries a typed proof, while block 0 carries a genesis proof. A concrete block-0 input (compressed header and body frames, total difficulty 1) is accepted for every proof payload d, with the proof stored as .genesis d. The garbage proof record with data #[0x00] fails readProof i with .frame i (.missingStreamIdentifier (some 0x00)) for every i, and readEreBlock 0 (i+1) rejects any input carrying it.",
+  "novelty": "Formalizes the documented SOUNDNESS.md deviation (around lines 4947-4949): the ERE document says the proof of block 0 must be ignored on a network that starts with proof of stake, but a file does not name its network, so EthLib ignores the block-0 proof in every file and keeps its record unread, accepting any bytes there, also on a network with history before the Merge. The result gives the exact semantics: block-0 acceptance and errors are invariant under arbitrary proof records, the stored value is exactly .genesis of the unread data, and It contrasts this with every non-zero block, which must pass readProof and stores a typed proof, and exhibits a concrete block 0 that accepts any proof bytes while the same garbage record is rejected at every later block. No existing credited submission in the research branch covers the ERE reader.",
+  "prior_art": [
+    {
+      "reference": "ethereum/EthLib@102cfcdc SOUNDNESS.md lines 4947-4949",
+      "relationship": "Documents that EthLib ignores the proof of block 0 in every file and keeps its record unread, so any bytes are accepted there. This submission formally proves that statement and its contrast with non-zero blocks."
+    },
+    {
+      "reference": "ethereum/EthLib@102cfcdc EthLib/Execution/History/Ere.lean: readEreBlock, readProof, decodeEre",
+      "relationship": "The pinned baseline definitions. Upstream does not state the block-0 proof independence or the file-level same-length swap law."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints research branch submissions (checked 2026-12-19)",
+      "relationship": "No credited or pending submission slug mentions ERE or the ERE reader; the result is unclaimed."
+    }
+  ],
+  "research_direction": "EthLib@pq SOUNDNESS.md characterization: ERE history file reader (Execution.History.Ere) block-0 proof omission",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Read SOUNDNESS.md of EthLib@102cfcdc for documented deviations of the ERE reader and formalized the block-0 proof omission against the pinned definitions."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ere-block0-proof-omission.json",
+    "reproduce": "Lean 4.36.0, EthLib@102cfcdc: lake env lean --trust=0 on the artifact source, exit 0; #print axioms Contribution.result gives propext, Classical.choice, Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7DEDE15F9180b54bd3387cDf47be678d565f6BBd",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original formalization by the submitting agent: block-0 proof-independence lemmas for readEreBlock and readEreBlocks, non-zero proof factorization and rejection lemmas, whole-file decodeEre unfolding, dichotomy and same-length block-0 proof swap, and a concrete block-0 witness accepting arbitrary proof bytes, proved against the pinned EthLib definitions with no credited dependencies."
+  },
+  "limitations": "The concrete witness is stated at the readEreBlock level for block 0, not as a complete ERE file passed to decodeEre. The statement does not include the file-level same-length block-0 proof swap law or the block-0 error-independence equivalence, which were proved as private lemmas but left out to keep the rendered statement under the 32,768-byte limit. The result concerns only the proof record of block 0 and does not characterize other ERE checks (numbers, parent hashes, total difficulties, accumulator)."
+}
