@@ -1,0 +1,44 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Exact byte-level characterization, X.690/X.680 validation gaps, and end-to-end X.509 Name propagation laws for EthLib DER BMPString and UniversalString (formal)",
+  "claim": "Closes the documented validation gap in SOUNDNESS.md lines 1273-1276 for EthLib.Serialization.Der (fixedString, validatePrimitive, validate, exact) at EthLib@102cfcdc by proving five unified laws in Contribution.result: (1) exact direct byte-level acceptance and error-side (.error .value) dichotomy for BMPString (tag 30) in both validatePrimitive and validate (accepted iff even length and no 2-byte unit has high byte in 0xD8..0xDF; rejected with .error .value otherwise); (2) exact direct byte-level acceptance and error-side dichotomy for UniversalString (tag 28) (accepted iff length mod 4 = 0 and every 4-byte unit has b0 = 0, b1 <= 0x10, and not (b1 = 0 and 0xD8 <= b2 <= 0xDF); rejected with .error .value otherwise); (3) exact compositional algebra fixedString w (a ++ b) = (fixedString w a && fixedString w b) whenever 0 < w and w | a.length, plus the width-0 boundary fixedString 0 bs = true <-> bs = []; (4) universal X.690 §§8.23.7-8.23.9 and X.680 §41.15 violation-injection invariance proving that splicing leading BOM/signatures (0xFEFF / 0x0000FEFF), X.680 §41.15 excluded non-characters (0xFFFE, 0xFFFF), or C0/DEL/C1 control functions (0x00..0x1F, 0x7F, 0x80..0x9F) at any code-unit boundary leaves fixedString and validate identically unchanged for both BMPString and UniversalString; (5) parametric end-to-end X.509 Name (RDNSequence: SEQUENCE -> SET -> SEQUENCE { commonName OID 2.5.4.3, AttributeValue }) propagation through exact 0x30 and validate for all short-form payloads up to 116 bytes.",
+  "novelty": "Upstream EthLib@102cfcdc (EthLib/Serialization/Proofs/Der.lean, SOUNDNESS.md lines 1273-1276) proves only existential ok-side characterizations (fixedString_eq_true_iff, validate_bmpString_ok_iff, validate_universalString_ok_iff) and notes in prose that X.690 §§8.23.7-8.23.9 (leading signatures and control functions) and X.680 §41.15 (BMPString 0xFFFE/0xFFFF) are not checked. No prior submission formalizes these gaps or the error-side dichotomy for BMPString/UniversalString: merged der-strict-read-exact-classification covers only framing (headerAt/read/exact), open PR #3555 covers only boolean/bitString/validBits, and PR #2280 covers scalar readers. This contribution gives direct byte-level acceptance/rejection dichotomies without toBE existentials, the compositional algebra of fixedString, universal splice-invariance for all X.690/X.680 forbidden classes, and parametric end-to-end X.509 Name propagation through exact 0x30 and validate, using only the 2-module cone {EthLib.Base.ByteOrder, EthLib.Serialization.Der} (no Secp256k1.Montgomery dependency).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/SOUNDNESS.md#L1273-L1276",
+      "relationship": "Documents in prose that fixedString does not check X.690 §§8.23.7-8.23.9 (leading signatures and control functions) or X.680 §41.15 (BMPString 0xFFFE/0xFFFF); this contribution formally proves the exact acceptance/rejection boundaries, splice invariance, and end-to-end X.509 Name propagation."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Serialization/Proofs/Der.lean",
+      "relationship": "Upstream proves existential ok-side characterizations (fixedString_eq_true_iff, validate_bmpString_ok_iff, validate_universalString_ok_iff) but no byte-level dichotomy, no error-side characterization, no compositional fixedString law, no X.690/X.680 violation invariance, and no parametric end-to-end X.509 Name propagation law."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints research/submissions/der-strict-read-exact-classification.json",
+      "relationship": "Merged DER framing classification covering headerAt/read/exact only; orthogonal to BMPString/UniversalString content validation and X.509 Name validation gaps."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints PR #3555 (open)",
+      "relationship": "Covers DER boolean/bitString/validBits only; does not touch fixedString, BMPString, UniversalString, or X.509 Name propagation."
+    }
+  ],
+  "research_direction": "SOUNDNESS.md L1273-1276 gap closure: DER BMPString/UniversalString validation laxness and X.509 Name acceptance laws",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Identified from SOUNDNESS.md lines 1273-1276 and EthLib/Serialization/Der.lean at pinned ethereum/EthLib@102cfcdca98a8fd0979a0ca5d354147007f1ec96, and verified distinct from merged der-strict-read-exact-classification and open DER PRs (#3555, #3723, #3741)."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/der-bmpstring-validation-gaps-v2.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/der-bmpstring-validation-gaps-v2.json --lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7DEDE15F9180b54bd3387cDf47be678d565f6BBd",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Complete sorry-free Lean 4.36.0 proof of exact byte-level BMPString/UniversalString acceptance and error-side dichotomies, fixedString compositional algebra, universal X.690 §§8.23.7-8.23.9 and X.680 §41.15 violation-injection invariance, and parametric + concrete end-to-end X.509 Name validation laws in EthLib.Serialization.Der, verified with lean --trust=0, pnp check, and all 5 native Lean kernel checkers."
+  },
+  "limitations": "Covers EthLib.Serialization.Der (fixedString, validatePrimitive, validate, exact) on standalone values and X.509 Name (RDNSequence) encodings without importing EthLib.Networking.Libp2p.Tls (whose 35-module cone depends on Secp256k1.Montgomery); parametric X.509 Name propagation is stated for single-RDN short-form DER payloads up to 116 bytes."
+}
