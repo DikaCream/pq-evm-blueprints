@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib QUIC/TLS 1.3 handshake: end-to-end 1-RTT and 2-RTT HelloRetryRequest ECDHE, transcript, key-schedule, and mutual authentication agreement",
+  "claim": "For EthLib.Networking.Quic.Tls.Handshake at pinned EthLib@e01e5968, Contribution.result proves end-to-end honest-peer agreement across both the 1-RTT handshake (clientStart -> serverStart -> serverStep [6-message server flight] -> 6 clientSteps -> 3 serverSteps) and the 2-RTT HelloRetryRequest handshake (clientStart -> serverStart -> serverStep [HRR] -> clientStep [ClientHello2] -> serverStep [6-message server flight] -> 6 clientSteps -> 3 serverSteps). Whenever both peers complete either execution from clientStart and serverStart, their Completion records satisfy: (1) cComp.negotiated = sComp.negotiated — identical cipher suite, ECDHE group, sharedSecret (proved across both X25519 and P-256 directly from wire-encoded/decoded key_share extensions), helloTranscript, serverTranscript (including the RFC 9846 §4.4.1 synthetic message_hash transcript replacement on HelloRetryRequest), and full RFC 9846 §7.1 KeySchedule secrets; (2) cComp.peerId = expected; (3) cComp.peerChain = serverConfig.certificates; and (4) sComp.peerChain = clientConfig.certificates. Zero self-defined types or helper definitions appear in the theorem statement (self_defs = 0).",
+  "novelty": "Directly closes the documented open gap in EthLib/SOUNDNESS.md lines 1480-1481 for EthLib.Networking.Quic.Tls.Handshake: upstream completion_secrets_eq_of_inputs only showed that the key schedule is a deterministic function of externally equated ECDHE secrets and transcript boundaries, explicitly noting that it did not prove that wire-exchanged key shares yield equal ECDHE secrets or that the peers observed one shared transcript. This submission supplies the missing end-to-end protocol proof for both 1-RTT and 2-RTT HelloRetryRequest executions: (a) wire round-trip inversion for every handshake message (ClientHello, HelloRetryRequest, ClientHello2, ServerHello, EncryptedExtensions, CertificateRequest, Certificate, CertificateVerify, Finished) via readMessage_eq_of_encode; (b) extraction and preservation of client ephemeral key shares through makeClientHello and clientRetry extension rewriting (including key_share replacement and cookie insertion); (c) wire-level ECDHE commutativity across both X25519 (0x001d) and P-256 (0x0017); (d) lock-step transcript equality through all 10 handshake messages (1-RTT) and through the synthetic message_hash transcript replacement + HRR + ClientHello2 (2-RTT); and (e) mutual certificate chain and expected peerId agreement.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/SOUNDNESS.md (lines 1480-1481)",
+      "relationship": "Documents the exact gap closed here: completion_secrets_eq_of_inputs only equated key schedules given assumed-equal ECDHE secrets and transcripts, leaving wire-level key-share ECDHE agreement and transcript agreement unproved."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Networking/Proofs/Quic/Tls/Handshake.lean",
+      "relationship": "Upstream proof module supplying transcript monotonicity, completion_secrets_eq_of_inputs, clientStep_peerId, and bind_ok_iff; reused directly and composed into full 1-RTT and 2-RTT honest-execution agreement."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Networking/Proofs/Quic/Tls/Crypto.lean",
+      "relationship": "Upstream cryptographic primitive proofs supplying sharedSecret_x25519_agree and sharedSecret_p256_agree, lifted here to wire-encoded KeyShareEntry values selected during 1-RTT and 2-RTT handshakes."
+    },
+    {
+      "reference": "RFC 9846 (TLS 1.3) §§4.1-4.5, §7.1, §7.4.2; RFC 9001 §4 (QUIC-TLS); libp2p TLS specification",
+      "relationship": "Normative protocol specifications implemented by EthLib.Networking.Quic.Tls.Handshake (1-RTT and 2-RTT HelloRetryRequest transcript hashing, key_share negotiation, and libp2p certificate authentication)."
+    }
+  ],
+  "research_direction": "Ethereum EthLib formal verification (QUIC/TLS 1.3 networking stack, pinned EthLib@e01e5968): closing documented SOUNDNESS.md protocol-level agreement gaps.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/tree/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Networking/Quic/Tls",
+        "title": "EthLib QUIC/TLS 1.3 Handshake, Extensions, Messages, and Crypto modules (pinned e01e5968)",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "All types and executable state-machine functions (clientStart, serverStart, clientStep, serverStep, Completion, Negotiated) are imported directly from pinned EthLib; all end-to-end 1-RTT and 2-RTT wire-level agreement proofs are new.",
+        "priority_evidence": "Pinned EthLib commit e01e59681bcd8bafc31f57d379922995829e2a2c and its SOUNDNESS.md lines 1480-1481 predate this submission."
+      }
+    ],
+    "discovery_basis": "Audited EthLib/SOUNDNESS.md at pinned commit e01e59681bcd8bafc31f57d379922995829e2a2c and verified against evidence/index.json and all open PRs in MuncleUscles/pq-evm-blueprints that no credited or open submission covers EthLib.Networking.Quic.Tls.Handshake."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/quic-tls-handshake-agreement.json",
+    "reproduce": "Run pnp check research/submissions/quic-tls-handshake-agreement.json --lean against the Policy v7 Lean 4.36 + EthLib@e01e5968 environment."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7DEDE15F9180b54bd3387cDf47be678d565f6BBd",
+    "contributions": "Identified the documented SOUNDNESS.md lines 1480-1481 gap in EthLib.Networking.Quic.Tls.Handshake, proved wire-level key_share extraction/retry preservation, X25519/P-256 ECDHE agreement, lock-step 1-RTT and 2-RTT HelloRetryRequest transcript agreement, and full Completion agreement in Lean 4.36, and verified the bundle locally with all six kernel checkers.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Proves honest-execution agreement conditional on both peers' state-machine steps succeeding (Except.ok); does not prove liveness/existence of accepting configs, active MITM security against a Dolev-Yao attacker, or post-handshake QUIC record-layer/key-update properties. Certificate verification soundness inherits EthLib.Networking.Libp2p.Tls.authenticate as implemented at pinned EthLib@e01e5968."
+}
