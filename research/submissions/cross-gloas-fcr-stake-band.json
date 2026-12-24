@@ -1,0 +1,50 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Fast-confirmation stake band across the Gloas transition",
+  "claim": "For EthLib at e01e5968, if a common reference state is at Electra or later and the horizon-aware forkGuardAt holds, two supported branches from that state that stay before PQ and end no later than epoch high + 1 satisfy 2 * zTotal.toNat ≤ 3 * yTotal.toNat whenever their total active balance reads succeed. Unlike the start-fork flag in total_band_of_guard, the flag in the bound uses reachesGloas config x high and therefore covers windows crossing Gloas. The endpoint registry bound remains in force.",
+  "novelty": "The existing PinDrift.Internal.total_band_of_guard requires both endpoints to remain before Gloas when the reference state is before Gloas. The new result substitutes the baseline horizon-aware forkGuardAt, derives the required branch conditions from the horizon without imposing a no-Gloas-crossing hypothesis, and composes the flagged ceiling and floor into one pairwise total-balance ratio. It does not assume equal branch stake or a separate endpoint band premise.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/5778",
+      "relationship": "Establishes the original same-fork pin guard and stake band; does not cover an earlier start with a Gloas endpoint."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/DirectSafety/Apriori/Bound.lean",
+      "relationship": "Provides reachesGloas and forkGuardAt; these pinned baseline symbols select the appropriate churn across the horizon."
+    },
+    {
+      "reference": "https://github.com/ethereum/EIPs/blob/master/EIPS/eip-8061.md",
+      "relationship": "Gloas exit and consolidation churn changes motivate selecting the flagged horizon budget."
+    }
+  ],
+  "research_direction": "EthLib fast-confirmation stake band across fork upgrades (e01e5968).",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/SOUNDNESS.md",
+        "title": "EthLib soundness inventory",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "Documents the missing Gloas-crossing window in the fast-confirmation pin band.",
+        "priority_evidence": "Pinned EthLib commit e01e5968 documents the scope gap."
+      }
+    ],
+    "discovery_basis": "Inspected the pinned boundary conditions of total_within_guard and total_band_of_guard and searched track and upstream PRs for the exact guard, theorem and cross-fork stake-band topic."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/cross-gloas-fcr-stake-band.json",
+    "reproduce": "Run pnp check research/submissions/cross-gloas-fcr-stake-band.json --lean against the exact current Policy v7 Lean 4.36.0 image."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7DEDE15F9180b54bd3387cDf47be678d565f6BBd",
+    "contributions": "Identified the documented Gloas-crossing scope gap and composed the horizon-aware guard, supported branch floor and ceiling, and active-balance ratio.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Conditional on forkGuardAt, the same guarded reference state, valid runs ending before the PQ key-rewriting fork, successful total-active-balance reads, and the deployed registry bound. Not a proof that the existing pinGuardAt can be reused unchanged across Gloas, nor a complete proof of fast-confirmation safety."
+}
