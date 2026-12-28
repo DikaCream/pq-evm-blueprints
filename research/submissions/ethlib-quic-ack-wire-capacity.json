@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Exact minimum wire length, cross-field varint coupling, and 1200-byte datagram range capacity of QUIC ACK frames in EthLib",
+  "claim": "For pinned EthLib.Networking.Quic.Frame (EthLib@e01e5968), let varintLen(n) be the QUIC variable-length integer byte width (1 if n < 64, 2 if n < 16384, 4 if n < 2^30, else 8) and minAckBytes(k, hasEcn) = 1 + varintLen(2*k) + 1 + varintLen(k) + 1 + 2*k + (3 if hasEcn else 0). The theorem establishes five sharp laws for encodeList and decodeList on ACK frames: (1) Universal lower bound and strict half-space cap: every ACK frame a with encodeList (.ack a) = .ok bs satisfies a.ranges.length < 2^61 (strictly half of Frame.Valid's explicit < 2^62 bound, forced by ackRangesValid requiring 2*k <= largest) and minAckBytes(a.ranges.length, a.ecn.isSome) <= bs.length, with largest's varint width jumping at k in {32, 8192, 2^29} strictly before the range-count field jumps at {64, 16384, 2^30}. (2) Sharp attainment with full decode round-trip: for every k < 2^61 and hasEcn : Bool, there exist a and bs with a.ranges.length = k, a.ecn.isSome = hasEcn, encodeList (.ack a) = .ok bs, bs.length = minAckBytes(k, hasEcn), and decodeList pt (bs ++ rest) = .ok (.ack a, rest) for every allowed packet type pt and arbitrary trailing bytes rest. (3) Strict monotonicity: minAckBytes(k, hasEcn) < minAckBytes(k + 1, hasEcn). (4) Exact byte-budget capacity equivalence: an encoded valid ACK frame with k additional ranges and ECN flag hasEcn fits in at most B bytes if and only if k < 2^61 and minAckBytes(k, hasEcn) <= B. (5) Exact RFC 9000 section 14.1 1200-byte minimum-datagram capacity: without ECN, at most 596 additional ranges fit (attained at 1199 bytes; 597 needs >= 1201); with ECN, at most 595 fit (attained at 1200 bytes; 596 needs >= 1202).",
+  "novelty": "Neither upstream EthLib@e01e5968 nor any merged or open submission in MuncleUscles/pq-evm-blueprints characterizes the exact wire-byte length, cross-field varint-width coupling, or byte-budget range capacity of QUIC ACK frames. The naive bound from summing minimal varint widths for each field independently misses the forced coupling 2*k <= largest from ackRangesValid, which halves the maximum valid range count from 2^62 to 2^61 and shifts largest's varint width jumps to k in {32, 8192, 2^29}. Checked against the research branch and open/merged PRs: #3621 proves only the arithmetic descent bound on ackRangesValid without wire encoding or byte lengths, and #6024 proves packet-set bijection without wire lengths or datagram capacity.",
+  "prior_art": [
+    {
+      "reference": "ethereum/EthLib@e01e5968 EthLib/Networking/Quic/Frame.lean and Varint.lean",
+      "relationship": "Pinned baseline definitions (Frame.Valid, ackRangesValid, encodeList, decodeList, Varint.encodeList). Upstream defines the codec and validation predicate but proves no wire-length lower bounds, sharp witnesses, or datagram capacities."
+    },
+    {
+      "reference": "IETF RFC 9000 sections 14.1 (Initial Datagram Size >= 1200 bytes), 16 (Variable-Length Integer Encoding), and 19.3 (ACK Frames)",
+      "relationship": "Normative wire format and minimum datagram budget (1200 bytes). RFC 9000 specifies the field layout and varint thresholds but does not derive the closed-form minAckBytes(k, hasEcn) formula, the 2^61 half-space cap, or the exact 596/595 range capacities."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints PRs #3621 and #6024 (checked 2026-12-28)",
+      "relationship": "#3621 treats ackRangesValid descent arithmetic only; #6024 treats ACK range packet-set semantics. Neither analyzes wire byte lengths, cross-field varint jumps, decodeList attainment, or byte-budget capacity."
+    }
+  ],
+  "research_direction": "EthLib QUIC frame wire-format bounds: exact minimum wire length, cross-field varint coupling, and datagram capacity for ACK frames",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Analyzed pinned EthLib@e01e5968 EthLib/Networking/Quic/Frame.lean (Frame.Valid, ackRangesValid, encodeList, decodeList) and Varint.lean (Varint.encodeList, Varint.minWidth); derived and proved the exact coupled wire-length bound, sharp round-trip attainment, and 1200-byte datagram range capacities."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-quic-ack-wire-capacity.json",
+    "reproduce": "Lean 4.36.0, EthLib@e01e5968, imports ['EthLib.Networking.Quic.Frame']: lean --trust=0 -DmaxHeartbeats=2000000 exits 0 (peak RSS 534.4 MiB); audited with all 6 checkers (leanchecker, leanchecker-paranoid, lean4lean, nanoda_bin, con-leche, con-ron); axioms: Classical.choice, Quot.sound, propext."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7DEDE15F9180b54bd3387cDf47be678d565f6BBd",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Formulated and proved the exact minimum wire length, 2^61 half-space cap, cross-field varint coupling, sharp encodeList/decodeList round-trip witnesses, byte-budget equivalence, and RFC 9000 1200-byte ACK range capacities in Lean 4 against pinned EthLib@e01e5968; verified locally with all 6 checkers and full verifier audit."
+  },
+  "limitations": "Characterizes the ACK frame wire encoding itself (Frame.encodeList / decodeList); total UDP datagram payload capacity in a full QUIC packet also subtracts the packet header and AEAD authentication tag bytes, which are accounted for by instantiating the general budget theorem at the remaining payload budget B."
+}
