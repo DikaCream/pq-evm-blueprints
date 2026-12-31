@@ -1,0 +1,58 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "ML-DSA-44 Matrix2: five packed quartic products and Plantard lane reduction refine FIPS 204 arithmetic",
+  "claim": "For five pairs of canonically bounded key coefficients and bounded transform coefficients, the exact EthLib 256-bit MUL and cyclic MULMOD operations, four-half-word Plantard weighted accumulations, SHR/AND extraction and final modular rotation compute the four coefficients of the summed product modulo X^4−g, scaled by four modulo 8,380,417. The theorem covers every g below the modulus, every five-polynomial group, and all four lanes; it proves the arithmetic expression used by the pinned Matrix2 prefix.",
+  "novelty": "Unlike earlier packed-key unpackers and six-layer transform work, this theorem connects the five-product quartic convolution, cyclic fold, bounded incoming carry, four-way Plantard constants, 256-bit high-half rotation and 32-bit projection in one closed equality over EthLib operations. A separate offline restricted-opcode replay of the pinned MLDSA44Matrix2 arithmetic prefix matched all 64 positive rows × 64 groups × 4 coefficients (16,384). The mathematical theorem explains the concrete packed schedule rather than merely testing it.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/mldsa/44/geas/MLDSA44Matrix2.eas",
+      "relationship": "Pinned written Matrix2 arithmetic macro sequence; proves its mathematical coefficient refinement."
+    },
+    {
+      "reference": "https://github.com/ethereum/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/mldsa/44/geas/MLDSA44Matrix2.hex",
+      "relationship": "Pinned assembled bytes, 19,565 bytes, SHA256 c8b2120678a8e6fcecc15940fd619e857a5bbb810537b2caa3f3286a5cfa6f98; tested prefix first 11,014 bytes."
+    },
+    {
+      "reference": "https://csrc.nist.gov/pubs/fips/204/final",
+      "relationship": "FIPS 204 ML-DSA parameters and number-theoretic transform, Algorithms 41–42."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6956",
+      "relationship": "Different public-key bit unpacking operation (eight 23-bit fields); not the multiplication and reduction phase."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6928",
+      "relationship": "Related forward transform stage; this result concerns the five quartic products in Matrix2 and subsequent reduction of the product coefficients."
+    }
+  ],
+  "research_direction": "Positive EthLib arithmetic refinement of the MLDSA44Matrix2 quartic product and Plantard reduction stage.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/mldsa/44/geas/MLDSA44Matrix2.eas",
+        "title": "Pinned MLDSA44Matrix2 arithmetic macros",
+        "authors": [
+          "evm-pq-verifiers contributors"
+        ],
+        "relationship": "Reference specifies the packed quartic product and Plantard weighted reduction; this proof derives the exact equality over EthLib operations.",
+        "priority_evidence": "Public source at 1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff, and FIPS 204 Algorithms 41–42."
+      }
+    ],
+    "discovery_basis": "The cyclic modulus folds degree-four and higher terms; the carry-adjusted Plantard quotient is proved equal to the reduced coefficient and the final modular rotation transports the four lane results."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/mldsa44-matrix2-quartic-stage.json",
+    "reproduce": "Run pnp check on this submission with --lean. The embedded positive replay script checks the pinned runtime SHA256, 64 valid rows, 16,384 coefficients, 467,264 arithmetic instructions, and the exact prefix endpoint (11,014 bytes)."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7DEDE15F9180b54bd3387cDf47be678d565f6BBd",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "DikaCream selected the positive arithmetic-conformance direction; AI assistance developed the algebraic proofs and offline synthetic replay."
+  },
+  "limitations": "This is an unconditional equality of the stated arithmetic expressions under the positive coefficient bounds, not a full EVM Hoare proof, end-to-end signature verifier proof, mainnet audit, exploit, gas theorem, or proof of the inverse NTT and hints stage. The tested prefix replays synthetic inputs offline and is finite independent evidence. The final theorem uses no contributor-defined symbols in its statement."
+}
