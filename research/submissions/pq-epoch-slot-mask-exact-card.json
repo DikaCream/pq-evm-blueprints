@@ -1,0 +1,62 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib PQ consensus: exact unique-validator count for arbitrary epoch slot masks",
+  "claim": "For an indexable beacon state with valid committee counts and a successful unfiltered epochCommittees answer, every Boolean mask of slot offsets selects a set of unique validators whose cardinality is the sum, over all selected offsets r, of floor(N*(r+1)/S) - floor(N*r/S), where N is the active-validator count and S is the slots-per-epoch count. This is independent of the permutation and the number of committees per slot, including a rotating PQ committee count. A supporting theorem specializes the formula to the actual lastSlotsMembers set used in the PQ liveness proof: N - floor(N*(S-delay)/S), with natural subtraction saturating at zero.",
+  "novelty": "The pinned epochCommittees_partition proves permutation of the full unfiltered answer, and SlotCommitteeStake gives a loose one-slot bound. LivenessPqQuorum bounds the late-slot set by delay times floor(N/S)+1, accumulating a separate rounding allowance per slot. The new proof transfers the native unfiltered API partition to every arbitrary slot mask, preserving uniqueness across selected committees and slots, and telescopes the native committee boundaries per selected row exactly. For count-only computations given N, the O(S) formula needs no validator enumeration, shuffle or set materialization. The delayed-vote suffix specializes to two endpoint floors, so the additional rounding term no longer depends on delay. The result is exact even for fragmented slot masks and empty or full selections.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/BeaconApi/Committees.lean",
+      "relationship": "The pinned API result is a permutation of active validators; the new proof keeps a filtered sublist and computes its distinct cardinality by selected row."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/SlotCommitteeStake.lean",
+      "relationship": "Single-slot upper bound and telescoping proof; the new theorem gives exact cardinality for any mask of slots."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/LivenessPqQuorum.lean",
+      "relationship": "Defines lastSlotsMembers and its existing coarse bound. A supporting checked corollary connects the exact mask formula to this concrete set."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6769",
+      "relationship": "Bounds bit lengths for selected committees within one slot and constructs intermediate lengths. This work counts distinct validators across arbitrary selected slots in the epoch API, exploiting global partition and no duplicates."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5296",
+      "relationship": "Union over fast-confirmation slot-range shard covers with a linear upper bound. This work proves an exact count for arbitrary selected offsets from one successful epoch partition."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2840",
+      "relationship": "PQ plausible-liveness work uses a hypothesis on late-slot excluded stake; exact count here provides a tighter cardinality budget, not a full new liveness theorem."
+    }
+  ],
+  "research_direction": "IV-G: post-quantum consensus, exact committee partition cardinality and delayed-vote liveness budgets",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/tree/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs",
+        "title": "Pinned EthLib committee and PQ liveness proofs",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Uses the native partition, successful map and committee-boundary theorems; new proof establishes exact filtered unique cardinality.",
+        "priority_evidence": "Policy pin ffee2219818fbdc0d74e95989ac0fa97f3c796eb."
+      }
+    ],
+    "discovery_basis": "The lastSlotsMembers coarse cardinality budget forgets that committees partition the same shuffled active indices and that integer boundaries telescope over each selected slot."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/pq-epoch-slot-mask-exact-card.json",
+    "reproduce": "Run pnp check research/submissions/pq-epoch-slot-mask-exact-card.json --lean under the pinned v7 policy. Numeric independent checks cover 760720 suffix arithmetic cases and 132600 arbitrary mask cases over shuffled index permutations; the Lean theorem proves all valid successful inputs."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7DEDE15F9180b54bd3387cDf47be678d565f6BBd",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "DikaCream selected the consensus correctness direction; AI assistance developed and formalized the arbitrary slot-mask cardinality result and the late-slot specialization."
+  },
+  "limitations": "This is a positive consensus/API conformance theorem, not a vulnerability or a new unconditional liveness proof. It assumes an indexable state, valid committee counts, and a successful unfiltered epoch API response. The formula counts distinct validators, not stake; count-only complexity assumes N is already available and is not a measured native speedup. The selected theorem is the general mask-cardinality result; the suffix result is a supporting checked specialization. The mathematical checks are independent simulations, not a native implementation benchmark."
+}
