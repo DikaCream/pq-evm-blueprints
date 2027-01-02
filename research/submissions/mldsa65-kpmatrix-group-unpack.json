@@ -1,0 +1,58 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "ML-DSA-65 packed-key matrix bytecode: all 32 group unpack blocks refine 23-bit fields",
+  "claim": "For each of the 32 group positions in the exact 1,489-byte MLDSA65KPMatrix runtime, a running dencun frame with the routine stack and a known 32-byte source word reaches the next group position after its actual PUSH2, MLOAD, AND, MUL, ADD, DUP, and MSTORE steps. The stored 256-bit word has eight 32-bit lanes: bits 0–22 of each lane are exactly the corresponding 23-bit field of the low 184 bits of the loaded word, with the other bits zero. The stack, state, substate and return data are preserved; the group charges 78 gas plus the exact memory expansion cost. Known facts outside the destination are retained.",
+  "novelty": "The packed-key matrix routine uses three masked multiply-add stages by 2^36−1, 2^18−1 and 2^9−1 to spread eight tightly packed 23-bit coefficients. The proof derives the disjoint-mask identity for arbitrary input words, verifies the actual instruction bytes, source and destination immediates at all 32 unrolled positions, and composes EthLib opcode Hoare rules including MLOAD/MSTORE and memory growth. Unlike the earlier 18-bit ETHDILITHIUM signature unpacker, this result concerns the newer ML-DSA-65 big-endian packed public-key matrix representation. It is a reusable local refinement lemma for the 30-polynomial matrix routine.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/units/MLDSA65KPMatrix.hex",
+      "relationship": "Exact assembled runtime, pinned SHA-256 of decoded bytes 9440642b3c73ae10b74bd1fcd46dc0d192f69c781594cc99d3d5d3fb3deaa01d."
+    },
+    {
+      "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/mldsa/geas/lib/MLDSAKeyPacked.eas",
+      "relationship": "The written KeyGroup routine and use of 23-bit fields; this proof checks the bytecode semantics and arithmetic of each group."
+    },
+    {
+      "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/ref/mldsa_pkey.py",
+      "relationship": "Independent reference fields function uses 23-byte big-endian integers and eight 23-bit fields."
+    },
+    {
+      "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/units/test_mldsa_p.py",
+      "relationship": "Upstream matrix tests compare unpacked cells; this theorem strengthens the local bytecode step to all source words and positions."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/556",
+      "relationship": "Prior EthLib bytecode proof of a different 18-bit little-endian signature unpacker and masked gathering."
+    }
+  ],
+  "research_direction": "Mainnet Spotlight: positive EthLib opcode refinement of the MLDSA65KPMatrix packed-key unit, with reusable group semantics.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/units/MLDSA65KPMatrix.hex",
+        "title": "Pinned MLDSA65KPMatrix runtime bytes",
+        "authors": [
+          "evm-pq-verifiers contributors"
+        ],
+        "relationship": "Exact native runtime bytes embedded in the statement.",
+        "priority_evidence": "Spotlight pin 1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff."
+      }
+    ],
+    "discovery_basis": "The repeated KeyGroup opcode sequence spreads 23-bit fields through three nonoverlapping mask moves. The native group addresses form a descending arithmetic progression."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/mldsa65-kpmatrix-group-unpack.json",
+    "reproduce": "Run pnp check for this submission with --lean. Independent Py-EVM Cancun execution of the pinned unit on 64 valid 6×5 matrices matched all 491520 coefficients against the reference field extraction, with 99874 execution gas observed each time."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7DEDE15F9180b54bd3387cDf47be678d565f6BBd",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "DikaCream selected the positive bytecode refinement direction; AI assistance derived the mask proof, bound the actual opcode blocks and performed isolated EVM replay."
+  },
+  "limitations": "The selected theorem covers all 32 KeyGroup positions under the stated routine stack, known memory word and gas preconditions. It is not an end-to-end proof of the 30-polynomial loop, FIPS 204 signature acceptance, a deployed-contract audit or a vulnerability. Full matrix replay is finite independent testing, and the observed full-runtime gas is not a universal gas theorem. The packed key format is the unit reference representation, not a FIPS 204 wire format."
+}
